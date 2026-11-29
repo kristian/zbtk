@@ -9,7 +9,7 @@ const alg = 'aes-128-ccm';
 export const pks = (!env.ZBTK_CRYPTO_WELL_KNOWN_PKS ? [] : [
   fromHex('D0:D1:D2:D3:D4:D5:D6:D7:D8:D9:DA:DB:DC:DD:DE:DF'), // Uncertified
   fromHex('5A:69:67:42:65:65:41:6C:6C:69:61:6E:63:65:30:39') // ZigBeeAlliance09
-]).concat(!env.ZBTK_CRYPTO_PKS ? [] : env.ZBTK_CRYPTO_PKS.split('[,; ]').map(fromHex));
+]).concat(!env.ZBTK_CRYPTO_PKS ? [] : env.ZBTK_CRYPTO_PKS.split(/[,;\s]+/).filter(Boolean).map(value => fromHex(value)));
 
 /**
  * Pre-configure a network key to be used for automatic decryption.
@@ -30,15 +30,16 @@ function prepare(src64, fc, scf, aad) {
     // the security control field is not filled in correctly in the header,
     // so it is necessary to patch it up to contain ZBEE_SEC_ENC_MIC32 == 5.
     // not sure why, but Wireshark does it. also patch it in the AAD header.
-    // the aad is 22 bytes in length, or 30 / 38 in case of a ext src+/dst.
-    let idx;
-    if (aad.length == 15) { // APS header
-      idx = 2;
-    } else { // NWK header
-      idx = 8 + (aad.length - 22);
-    }
+    // The auxiliary header ends the AAD in both NWK and APS frames. Its
+    // optional fields are the extended source address and network key sequence.
+    const keyId = (scf[0] >> 3) & 3;
+    const auxLength = 1 + 4 + ((scf[0] & 0x20) ? 8 : 0) + (keyId === 1 ? 1 : 0);
+    const idx = aad.length - auxLength;
 
     // just a safety-safe: check if the SCF is at the position we expect it to be
+    if (idx < 0) {
+      throw new RangeError('AAD is shorter than the auxiliary security header');
+    }
     if (aad[idx] !== scf[0]) {
       throw new Error(`Mismatch in AAD crypto. data for Wireshark workaround, expected SCF ${toHex(scf[0])} at position ${idx} of AAD, but got ${toHex(aad[idx])}`);
     }
