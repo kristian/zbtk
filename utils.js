@@ -1,4 +1,6 @@
 import fs from 'node:fs/promises';
+import { once } from 'node:events';
+import { text as streamText } from 'node:stream/consumers';
 import traverse from 'traverse';
 import { env } from 'node:process';
 import { Buffer } from 'node:buffer';
@@ -84,46 +86,70 @@ export function toHex(data, prefix = hexPrefix, pad = 0, reverse) {
  * @returns {object} the parsed JSON object
  */
 export function jsonParse(text) {
-  return traverse.forEach(JSON.parse(text), function(value) {
-    if (value && typeof value === 'object' && value['$hex']) {
-      this.update(Buffer.from(value['$hex'], 'hex'));
+  return JSON.parse(text, (key, value) => {
+    if (!value || typeof value !== 'object') {
+      return value;
     }
+    if (Object.hasOwn(value, '$hex')) {
+      if (typeof value.$hex !== 'string' || !/^(?:[0-9a-f]{2})*$/i.test(value.$hex)) {
+        throw new TypeError('Expected an even number of hexadecimal digits in $hex');
+      }
+      return Buffer.from(value.$hex, 'hex');
+    }
+    if (Object.keys(value).length !== 1) {
+      return value;
+    }
+    if (Object.hasOwn(value, '$bigint')) {
+      if (typeof value.$bigint !== 'string' || !/^-?[0-9]+$/.test(value.$bigint)) {
+        throw new TypeError('Expected decimal digits in $bigint');
+      }
+      return BigInt(value.$bigint);
+    }
+    if (Object.hasOwn(value, '$number')) {
+      if (!['NaN', 'Infinity', '-Infinity', '-0'].includes(value.$number)) {
+        throw new TypeError('Unknown $number value');
+      }
+      return Number(value.$number);
+    }
+    return value;
   });
 }
 
+function jsonValue(value) {
+  if (value instanceof Uint8Array) {
+    return { $hex: Buffer.from(value.buffer, value.byteOffset, value.byteLength).toString('hex') };
+  }
+  if (typeof value === 'bigint') {
+    return { $bigint: value.toString() };
+  }
+  if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0))) {
+    return { $number: Object.is(value, -0) ? '-0' : String(value) };
+  }
+  return value;
+}
+
 /**
- * Stringify object to JSON string, with Buffers as $hex objects
+ * Stringify packet values using reversible JSON representations.
  *
- * @param {object} object the object to stringify
- * @param {boolean} [inline=false] whether to stringify inline or not, meaning to keep the buffers in the original object
- * @returns {string} the JSON string
+ * @param {object} object the value to stringify
+ * @param {boolean} [inline=false] replace binary and numeric values in the original object
+ * @returns {string} the JSON representation
  */
 export function jsonStringify(object, inline = false) {
-  // to prevent creating a deep copy to stringify, traverse the object twice instead
-
-  // convert buffer to $hex objects
-  traverse.forEach(object, function(value) {
-    if (Buffer.isBuffer(value)) {
-      const hex = { '$hex': value.toString('hex') };
-      this.update(inline ? hex : Object.defineProperties(hex, {
-        buffer: { value } // create a non-enumerable property, that is not taken into account by JSON.stringify
-      }));
-    }
-  });
-
-  const string = JSON.stringify(object);
   if (inline) {
-    return string;
+    return JSON.stringify(traverse.forEach(object, function(value) {
+      const encoded = jsonValue(value);
+      if (!Object.is(encoded, value)) {
+        this.update(encoded, true);
+      }
+    }));
   }
 
-  // revert the $hex objects to buffer
-  traverse.forEach(object, function(value) {
-    if (value && typeof value === 'object' && value['$hex']) {
-      this.update(value.buffer);
-    }
+  return JSON.stringify(object, function(key, value) {
+    // Buffer.toJSON has already run when the replacer receives value.
+    const original = this[key];
+    return original instanceof Uint8Array ? jsonValue(original) : jsonValue(value);
   });
-
-  return string;
 }
 
 /**
@@ -169,7 +195,7 @@ export function stdinMiddleware(yargs, key = 'data', options = { optional: false
     convert = options;
     options = { optional: false };
   }
-  if (convert !== 'function') {
+  if (typeof convert !== 'function') {
     convert = fromHex;
   }
 
@@ -187,12 +213,17 @@ export function stdinMiddleware(yargs, key = 'data', options = { optional: false
       // and falsy (undefined) if there is data piped to stdin
       // see https://nodejs.org/api/tty.html#tty_tty
       if (!argv[key] && !process.stdin.isTTY && process.stdin.readable) {
-        argv[key] = await new Promise(resolve => {
-          setTimeout(resolve, 500); // fallback if no data becomes readable
-          process.stdin.once('readable', () => {
-            resolve(process.stdin.read()?.toString('utf8'));
-          });
-        });
+        if (!process.stdin.readableLength) {
+          try {
+            await once(process.stdin, 'readable', { signal: AbortSignal.timeout(500) });
+          } catch (err) {
+            if (err.name !== 'AbortError') {
+              throw err;
+            }
+            return;
+          }
+        }
+        argv[key] = await streamText(process.stdin);
       }
 
       if (argv[key]) {
