@@ -10,7 +10,7 @@ on:
 
 env:
   FORCE_COLOR: 2
-  NODE: 20
+  NODE: 22
 
 permissions:
   contents: read
@@ -26,18 +26,16 @@ jobs:
       - name: Clone repository
         uses: actions/checkout@v4
 
-      - name: Enable Corepack
-        run: corepack enable
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE }}
-          cache: yarn
+
+      - name: Enable Corepack
+        run: corepack enable
 
       - name: Install dependencies
-        # skip build, due to pcap not being available
-        run: yarn install --mode=skip-build
+        run: yarn install --immutable
 
       - name: Run linting
         run: yarn lint

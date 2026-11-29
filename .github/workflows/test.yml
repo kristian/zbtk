@@ -32,19 +32,18 @@ jobs:
       - name: Clone repository
         uses: actions/checkout@v4
 
-      - name: Enable Corepack
-        run: corepack enable
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
 
-      - name: Install PCAP
-        run: sudo apt-get update && sudo apt-get install -y libpcap-dev
+      - name: Enable Corepack
+        run: |
+          if ! command -v corepack >/dev/null; then npm install --global corepack@0.36.0; fi
+          corepack enable
 
       - name: Install dependencies
-        run: yarn install
+        run: yarn install --immutable
 
       - name: Run tests
         run: yarn test
