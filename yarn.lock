@@ -903,10 +903,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"binary-parser@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "binary-parser@npm:3.0.0"
-  checksum: 10c0/c0c264f99323db7df9f78884885da67aa73d295fb1641bd7090941d8bd83eec64ffe4f2a199c22da2fd4028d80e4f6c8cd89993d2964eb3e35d513beda1bed3f
+"binary-parser-codec@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "binary-parser-codec@npm:1.0.1"
+  checksum: 10c0/ae82e73f649c95b5723e7c4a29e5f13a9e01183d94e05acf18d2582237c099e713c8aef23b27981ff67db77e09029da1f9cf7876ec71b058d61417ed8fe39e07
   languageName: node
   linkType: hard
 
@@ -4290,7 +4290,7 @@ __metadata:
   dependencies:
     "@stylistic/eslint-plugin": "npm:^6.0.1"
     ava: "npm:^8.4.0"
-    binary-parser: "npm:^3.0.0"
+    binary-parser-codec: "npm:^1.0.1"
     cap-decoders: "npm:^0.2.0"
     es-main: "npm:^1.4.0"
     eslint: "npm:^10.15.0"

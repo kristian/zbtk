@@ -1,6 +1,6 @@
 import { env } from 'node:process';
 import { Buffer } from 'node:buffer';
-import { Parser } from 'binary-parser';
+import { Parser } from 'binary-parser-codec';
 import { pks, decrypt } from './crypto.js';
 import { crc, key as hashKey } from './hash.js';
 import { fromHex } from './utils.js';

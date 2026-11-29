@@ -64,7 +64,7 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
-    "binary-parser": "^3.0.0",
+    "binary-parser-codec": "^1.0.1",
     "cap-decoders": "^0.2.0",
     "es-main": "^1.4.0",
     "mqtt": "^5.16.1",
