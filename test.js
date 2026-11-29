@@ -91,6 +91,16 @@ for (const hexFile of glob('test/parse/*/*.hex')) {
  Tests for package.json
 */
 
+test('Public entry points preserve parse exports and keep the codec internal', async t => {
+  const reader = await import('zbtk/parse');
+  t.deepEqual(Object.keys(reader).sort(), ['BROADCAST_PAN_ID', 'command', 'default', 'parse', 'parseZep']);
+  t.is(reader.default, reader.parse);
+  const internal = await import('zbtk/codec').then(() => null, error => error);
+  t.is(internal?.code, 'ERR_PACKAGE_PATH_NOT_EXPORTED');
+  t.false(Object.hasOwn(tools, 'codec'));
+  t.false(commands.some(command => command.command.startsWith('codec')));
+});
+
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf-8'));
 
 for (const name of Object.keys(tools)) {
