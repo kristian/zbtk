@@ -35,12 +35,13 @@
     "src16": {
       "$hex": "d63e"
     },
-    "assoc_permit": true,
-    "bcn_coord": true,
-    "battery_ext": true,
-    "cap": 15,
-    "superframe_order": 8,
+    "superframe_order": 15,
     "beacon_order": 15,
+    "assoc_permit": true,
+    "bcn_coord": false,
+    "superframe_reserved": 0,
+    "battery_ext": false,
+    "cap": 15,
     "gts": {
       "$hex": "0000"
     },
@@ -48,11 +49,12 @@
       "protocol": {
         "$hex": "00"
       },
-      "end_dev": false,
-      "depth": 4,
-      "router": false,
-      "version": 10,
-      "profile": 3,
+      "version": 2,
+      "profile": 2,
+      "end_dev": true,
+      "depth": 1,
+      "router": true,
+      "reserved": 3,
       "ext_panid": {
         "$hex": "d5aa3d1344830d11"
       },

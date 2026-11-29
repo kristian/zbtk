@@ -111,14 +111,17 @@
           },
           "node": {
             "freq": {
-              "eu_sub_ghz": false,
-              "mhz2400": false,
-              "mhz900": false,
-              "mhz868": false,
-              "frag_support": true,
+              "reserved": 0,
+              "frag_support": false,
               "user": false,
               "complex": false,
-              "type": 0
+              "type": 2,
+              "eu_sub_ghz": false,
+              "mhz2400": true,
+              "mhz900": false,
+              "band_reserved": 0,
+              "mhz868": false,
+              "aps_flags": 0
             },
             "cinfo": {
               "alloc": true,
@@ -134,14 +137,16 @@
             "max_buffer": 82,
             "max_incoming_transfer": 82,
             "server": {
-              "stack_compliance_revision": 0,
+              "reserved_7": 0,
               "nwk_mgr": false,
               "bak_disc": false,
               "pri_disc": false,
               "bak_bind": false,
               "pri_bind": false,
               "bak_trust": false,
-              "pri_trust": false
+              "pri_trust": false,
+              "stack_compliance_revision": 22,
+              "reserved_8": 0
             },
             "max_outgoing_transfer": 82,
             "dcf": {

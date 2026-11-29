@@ -308,6 +308,10 @@ export async function process(input = stdin, options) {
     }
 
     const wpan = parseType === 'zep' ? packet?.wpan : packet;
+    // Capture filters expose only the decoded header of packets from other PANs.
+    if (wpan?.filtered_remainder !== undefined) {
+      delete wpan.filtered_remainder;
+    }
     if (wpan?.dst_pan) {
       populatePanTable(wpan.dst_pan, logger);
     }

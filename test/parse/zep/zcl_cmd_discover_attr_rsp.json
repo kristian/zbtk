@@ -117,6 +117,7 @@
               "$hex": "0d"
             }
           },
+          "discovery_complete": true,
           "attrs": [
             {
               "attr_id": {
