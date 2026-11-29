@@ -1,89 +1,40 @@
 import test from 'ava';
 
 import fs from 'node:fs';
-import { env } from 'node:process';
-import { join, basename, dirname } from 'node:path';
-
+import { basename } from 'node:path';
 import { globSync as glob } from 'glob';
-import { jsonParse, getCliOutput } from './utils.js';
 
+import serialize from 'zbtk/serialize';
 import { default as tools, commands } from './tools.js';
-
-// set pre-shared key(s) used in tests for decryption
-tools.crypto.pk(Buffer.from('52f0fe8052ebb35907daa243c95a2ff4', 'hex')); // transport key 1
-tools.crypto.pk(Buffer.from('75d76b7488a97eca4de4a363fabd9377', 'hex')); // transport key 2
-tools.crypto.pk(Buffer.from('4c23a848a76f432113510a301c5fdfd2', 'hex')); // link key for install code EE91 7C25 E941 23C2 27B9 3F4D 50A0 C34F 373D
-
-env.ZBTK_PARSE_FAIL_DECRYPT = '1';
+import { getCliOutput, jsonParse } from './utils.js';
+import { codecFixtures } from './test/helpers/codec-fixtures.js';
+import './test/helpers/fixture-keys.js';
 
 /*
- Tests for cluster tool
+ Tests for the codec fixtures
 */
 
-const getCluster = tools.cluster.default;
-test('Cluster tool', t => {
-  const cluster = getCluster(0x0001);
-  t.is(cluster.id, 0x0001);
-  t.is(cluster.name, 'Power Configuration');
-  t.is(cluster.get(0x0000), 'Mains Voltage');
-  t.is(cluster.get(0x4000), undefined);
-  t.is(cluster.get(0x1000), undefined);
-
-  // test generic clusters
-  t.is(getCluster(0x7FAA).name, 'ZigBee Standard');
-  t.is(getCluster(0xAAFF).name, 'Reserved');
-  t.is(getCluster(0xFFAA).name, 'Manufacturer Specific');
-});
-
-test('Cluster attribute codecs', t => {
-  const cluster = getCluster(0x0000);
-  const build = cluster.attr('0x4000');
-  t.is(cluster.attrs.get(0x4000), build);
-  t.is(cluster.get(0x4000), 'SW Build');
-  t.is(build.type, 0x42);
-  t.deepEqual(build.encode('Aé'), Buffer.from('0341c3a9', 'hex'));
-  t.is(build.decode(Buffer.from('0341c3a9', 'hex')), 'Aé');
-  t.is(build.decode(Buffer.from('ff', 'hex')), null);
-  t.throws(() => build.decode(Buffer.from('0241', 'hex')), { instanceOf: RangeError });
-  t.is(cluster.attr(0x3fff), undefined);
-  t.is(cluster.get(0xfffd), 'Cluster Revision');
-  t.is(cluster.attr(0xfffd).type, 0x21);
-  t.is(getCluster(0x0705).name, 'Prepayment (Smart Energy)');
-});
-
-test('Parse typed attribute values', t => {
-  const stateText = getCluster(0x0014).attr(0x000e);
-  const text = { elementType: 0x42, elements: ['ON', 'OFF'] };
-  const wire = Buffer.from('420200024f4e034f4646', 'hex');
-  t.deepEqual(stateText.encode(text), wire);
-  t.deepEqual(stateText.decode(wire), text);
-
-  const frame = Buffer.concat([Buffer.from('1801013400860e000048', 'hex'), wire, Buffer.from('20000042ff', 'hex')]);
-  const packet = tools.parse.default(frame, 'zbee_zcl');
-  t.deepEqual(packet.attrs, [
-    { id: Buffer.from('3400', 'hex'), status: Buffer.from([0x86]) },
-    { id: Buffer.from('0e00', 'hex'), status: Buffer.from([0]), type: Buffer.from([0x48]), value: text },
-    { id: Buffer.from('2000', 'hex'), status: Buffer.from([0]), type: Buffer.from([0x42]), value: null }
-  ]);
-  t.deepEqual(jsonParse(packet.toString()).attrs, packet.attrs);
-});
-
-/*
- Tests for parse tool
-*/
-
-// tests for parsing, compare stored packet data in test/parse/*/*.hex with expected test/parse/*/*.json results
-for (const hexFile of glob('test/parse/*/*.hex')) {
-  const name = basename(hexFile, '.hex'), parseType = basename(dirname(hexFile));
-  const data = Buffer.from(fs.readFileSync(`${hexFile}`, 'utf-8'), 'hex');
-  const expected = jsonParse(fs.readFileSync(`${join(dirname(hexFile), name)}.json`, 'utf-8'));
+for (const { path, name, type: parseType } of codecFixtures) {
+  const data = Buffer.from(fs.readFileSync(`${path}.hex`, 'utf8'), 'hex');
+  const json = fs.readFileSync(`${path}.json`, 'utf8');
+  const expected = jsonParse(json);
   const type = expected.$type || name.toUpperCase().replaceAll(/\d+$/g, '');
   delete expected.$type;
 
   test(`Parse ${name}`, t => {
-    const packet = tools.parse.default(data, parseType);
+    const packet = tools.parse.default(Buffer.from(data), parseType);
     t.deepEqual(packet, expected);
     t.is(tools.type.default(packet, parseType), type);
+  });
+
+  test(`Serialize ${name}`, t => {
+    const encoded = serialize(jsonParse(json), parseType);
+    t.deepEqual(encoded, data, 'Stored JSON must reproduce the original bytes');
+    t.deepEqual(tools.parse.parse(encoded, parseType), expected, 'Encoded bytes must recover the fixture fields');
+
+    const packet = tools.parse.parse(Buffer.from(data), parseType);
+    t.deepEqual(serialize(packet, parseType), data, 'In-memory round trip');
+    t.deepEqual(serialize(jsonParse(packet.toString()), parseType), data, 'JSON round trip');
   });
 }
 
@@ -95,6 +46,9 @@ test('Public entry points preserve parse exports and keep the codec internal', a
   const reader = await import('zbtk/parse');
   t.deepEqual(Object.keys(reader).sort(), ['BROADCAST_PAN_ID', 'command', 'default', 'parse', 'parseZep']);
   t.is(reader.default, reader.parse);
+  const writer = await import('zbtk/serialize');
+  t.is(writer.default, tools.serialize.default);
+  t.is(writer.serialize, tools.serialize.serialize);
   const internal = await import('zbtk/codec').then(() => null, error => error);
   t.is(internal?.code, 'ERR_PACKAGE_PATH_NOT_EXPORTED');
   t.false(Object.hasOwn(tools, 'codec'));

@@ -2,6 +2,14 @@
 
 This file documents all *major & minor* releases. For revisions, please consult the [commit history](https://github.com/kristian/zbtk/commits/main).
 
+## [3.2] - Unreleased
+
+- Add `zbtk/serialize` and `zbtk serialize` to build binary packets from JavaScript objects or packet JSON. Construct a packet from scratch, edit parsed fields, or pipe `zbtk parse` into `zbtk serialize` for a byte-exact round trip of supported captures.
+- Correct the bit order of WPAN and ZigBee beacon fields. Decode node descriptor frequency flags, the 16-bit incoming transfer size and the server mask at their wire offsets. Applications reading these fields can see different values. ZCL Discover Attributes Response now exposes `discovery_complete`.
+- Retain reserved bits, unparsed payload suffixes and noncanonical attribute encodings where needed to reconstruct the wire data. Packet JSON preserves BigInt values, non-finite numbers and negative zero using tagged values. Objects saved by earlier versions may require additional fields for byte-exact serialization.
+- Derive the ZEP length and WPAN frame check sequence where applicable. Rebuild encrypted payloads and their MICs with the appropriate keys, or preserve explicitly supplied ciphertext and MIC bytes.
+- Share packet definitions internally between parsing and serialization using the published [`binary-parser-codec`](https://github.com/kristian/binary-parser-codec) library.
+
 ## [3.1] - 2026-11-24
 
 `cap.js` now accepts a function in `out.mqtt.topic` to choose the MQTT topic for each message using its capture context. Returning a falsy value skips the MQTT publish.

@@ -1,7 +1,7 @@
 import test from 'ava';
 
 import { decrypt, encrypt } from 'zbtk/crypto';
-
+import serialize from 'zbtk/serialize';
 
 test('Authenticate an APS data header with an extended nonce and no key sequence', t => {
   const hex = value => Buffer.from(value, 'hex');
@@ -16,4 +16,13 @@ test('Authenticate an APS data header with an extended nonce and no key sequence
   const data = hex('35ff76fa00ddddf5'), mic = hex('6dd14392');
   t.deepEqual(encrypt(plaintext, key, src64, 42, scf, aad), { data, mic });
   t.deepEqual(decrypt(data, key, src64, 42, scf, aad, mic), plaintext);
+  const packet = {
+    sec: {
+      scf, sc: { verified_fc: 0, ext_nonce: true, key_id: 0, sec_level: 0 },
+      counter: 42, src64
+    },
+    payload_tail: plaintext
+  };
+  t.deepEqual(serialize(packet, 'zbee_aps_secure', { apsKey: key, frameType: 0, aadPrefix: prefix }),
+    Buffer.concat([aux, data, mic]));
 });

@@ -2,7 +2,7 @@ import test from 'ava';
 
 import { crc } from 'zbtk/hash';
 import parse from 'zbtk/parse';
-import { serialize } from '../codec.js';
+import serialize from 'zbtk/serialize';
 
 test('Decode the WPAN superframe and Zigbee beacon bit fields', t => {
   const body = Buffer.from('00802ede8cd63e5374000000a5d6000102030405060734567809', 'hex');

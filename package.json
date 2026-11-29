@@ -1,7 +1,7 @@
 {
   "name": "zbtk",
-  "version": "3.1.1",
-  "description": "ZigBee Toolkit for Node.js",
+  "version": "3.2.0",
+  "description": "ZigBee Toolkit for Node.js with packet capture, parsing and serialization",
   "keywords": [
     "zigbee",
     "zb",
@@ -11,6 +11,7 @@
     "tools",
     "parse",
     "parser",
+    "serialize",
     "packet",
     "cap",
     "capture",
@@ -32,11 +33,13 @@
     "./hash": "./hash.js",
     "./ic": "./ic.js",
     "./parse": "./parse.js",
+    "./serialize": "./serialize.js",
     "./type": "./type.js"
   },
   "files": [
     "*.js",
     "!test.js",
+    "!test/**",
     "!eslint.config.js",
     "!examples/**",
     "!local/**",

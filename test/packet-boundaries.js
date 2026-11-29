@@ -1,7 +1,7 @@
 import test from 'ava';
 
 import parse, { parseZep } from 'zbtk/parse';
-import { serialize } from '../codec.js';
+import serialize from 'zbtk/serialize';
 
 test('Parsing delimits an unencrypted application payload before the WPAN checksum', t => {
   const data = Buffer.from('01002a0800341278560a010001060004010203180300341278566c14', 'hex');

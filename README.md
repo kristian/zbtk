@@ -2,7 +2,7 @@
 
 [![Test](https://github.com/kristian/zbtk/actions/workflows/test.yml/badge.svg)](https://github.com/kristian/zbtk/actions/workflows/test.yml) [![Lint](https://github.com/kristian/zbtk/actions/workflows/lint.yml/badge.svg)](https://github.com/kristian/zbtk/actions/workflows/lint.yml) [![Issues](https://img.shields.io/github/issues/kristian/zbtk)](https://github.com/kristian/zbtk/issues) [![NPM Version](https://img.shields.io/npm/v/zbtk)](https://www.npmjs.com/package/zbtk)
 
-A NodeJS based ZigBee Toolkit & Command Line Interface (CLI) for general use.
+A ZigBee toolkit for Node.js with a command line interface for capturing, parsing, serializing and inspecting ZigBee packets.
 
 ## Table of Contents
 
@@ -15,6 +15,7 @@ A NodeJS based ZigBee Toolkit & Command Line Interface (CLI) for general use.
   * [`hash.js` Hash / Checksum Calculation](#zbtk-hash)
   * [`ic.js` Install Code Utilities](#zbtk-ic)
   * [`parse.js` Packet Binary Parser](#zbtk-parse)
+  * [`serialize.js` Packet Binary Serializer](#zbtk-serialize)
   * [`type.js` Packet and Data Types](#zbtk-type)<!-- toctoolsend -->
 - [Application Examples](#application-examples)
 - [Author](#author)
@@ -72,6 +73,7 @@ The basic structure of this toolkit is as follows: Each file provided can be eit
 - [`hash.js`](#zbtk-hash): Hash / Checksum Calculation
 - [`ic.js`](#zbtk-ic): Install Code Utilities
 - [`parse.js`](#zbtk-parse): Packet Binary Parser
+- [`serialize.js`](#zbtk-serialize): Packet Binary Serializer
 - [`type.js`](#zbtk-type): Packet and Data Types
 
 All tools are exposed via the `zbtk` command line:
@@ -88,6 +90,7 @@ Tools:
   zbtk hash [type] [data]          Hash / Checksum Calculation
   zbtk ic <action> [install-code]  Install Code Utilities
   zbtk parse [data]                Packet Binary Parser
+  zbtk serialize [data]            Packet Binary Serializer
   zbtk type [data]                 Packet and Data Types
 
 Options:
@@ -551,7 +554,9 @@ Examples:
 
 ### <a id='zbtk-parse'></a>[`parse.js`](parse.js) Packet Binary Parser
 
-This tool provides a ZigBee binary packet parser functionality based on the awesome [`binary-parser`](https://github.com/keichi/binary-parser) library by [Keichi Takahashi](https://github.com/keichi). It converts a raw ZigBee packet into a object structure, whilst converting its properties, decrypting the packet if needed and parsing any attributes of the packet. The parsing format was inspired by the Wireshark structure. The tool supports parsing / encoding encapsulated:
+This tool converts a raw ZigBee packet into a JavaScript object, decodes its attributes and attempts decryption when keys are available. The packet structure follows Wireshark's layer names. The parser and serializer share protocol definitions built with [`binary-parser-codec`](https://github.com/kristian/binary-parser-codec), a fork of Keichi Takahashi's [`binary-parser`](https://github.com/keichi/binary-parser).
+
+The parser handles the following layers.
 
 - ZigBee Encapsulation Protocol (`ZEP`) packets
 - Wireless Personal Area Network (`WPAN`) packets
@@ -560,13 +565,15 @@ This tool provides a ZigBee binary packet parser functionality based on the awes
 - ZigBee Cluster Library (`ZBEE_ZCL`) packets
 - ZigBee Device Profile (`ZBEE_ZDP`) packets
 
-The `parse.js` tool will automatically attempt decrypting encrypted ZigBee packets, in case keys have been pre-configured via the `ZBTK_CRYPTO_PKS` and `ZBTK_CRYPTO_WELL_KNOWN_PKS` environment variables or the [`crypto.js`](#zbtk-crypto) API. When parsing encrypted packets, `parse.js` will try to decrypt the packet with any of the provided pre-configured keys and validate the decryption using the decryption signature / message integrity code (MIC). In case no keys are pre-configured or no key leads to a successful decryption of the packet the unencrypted data is left in the packet, or in case the `ZBTK_PARSE_FAIL_DECRYPT` environment variable is set, fails the parsing.
+Configure decryption keys through the `ZBTK_CRYPTO_PKS` or `ZBTK_CRYPTO_WELL_KNOWN_PKS` environment variables, or register them through the [`crypto.js` API](#zbtk-crypto). The parser tries the configured keys and verifies the message integrity code (MIC) before decoding the plaintext. If no key is configured or the keys fail verification, the packet retains its ciphertext. Set `ZBTK_PARSE_FAIL_DECRYPT` to raise an error when decryption with configured keys fails.
 
 > [!NOTE]
 > As per ZigBee specification parsed binary values / packet contents, such as `Buffer`, are always in little-endian encoding / notation. Other tools, such as [`cluster.js`](#zbtk-cluster) or whenever communicating data to an end-user, e.g. during [`cap.js`](#zbtk-cap) packet capture, values are converted into big-endian notation.
 
 > [!IMPORTANT]
 > Currently, the packet parser *does not* claim complete specification compliance! Meaning that most parser features have been developed on a 'come as you go' basis, not based on the extensive ZigBee specification documentation. Depending on the type / contents of a packet, this may results in parsing / malformed packet errors. Parsed data can be easily compared using Wireshark. In case of any discrepancy / error, please raise an issue or pull request, including the raw `ZEP` packet content and to compare the parsed results. Please note that in case your packet is encrypted with a Network Key, you will need to provide the Network Key to the processor of the ticket, or provide information how to capture a similar packet / reproduce the issue in the local network of the processors network. We strongly **do not** recommend sharing your Network Key openly, as it would allow anyone to decrypt your networks traffic. Only provide your Network Key to people you trust.
+
+When a packet has multiple wire representations, the parsed object can include fields such as reserved bits, unparsed payload bytes or the original encoding of an attribute. Keep these fields when you need byte-exact output. A destination-PAN filter can leave the unparsed part of the frame in `filtered_remainder`. Use `parseZep(data)` to read just the ZEP header and keep the enclosed WPAN frame as a Buffer.
 
 #### API Usage
 
@@ -614,9 +621,98 @@ Examples:
 
 - See `ZBTK_CRYPTO_PKS` and `ZBTK_CRYPTO_WELL_KNOWN_PKS` of [`crypto.js`](#zbtk-crypto), to pre-configure keys for automatic packet decryption.
 - Set `ZBTK_PARSE_FILTER_DST_PAN` to filter out packets that are not addressed to the given network id (PAN / Personal Area Network ID). This is useful when capturing packets from a ZigBee network, as it will filter out packets from other networks that are in range, e.g. from conflicting ZigBee networks. The PAN ID is a 2-byte value, e.g. `0x1a2b` or `1a2b`. Note that the PAN-ID is in reverse endian notation, meaning that the bytes are swapped, compared to how they appear in the raw packet data.
-- Set `ZBTK_PARSE_FAIL_DECRYPT` to raise an error in case an encrypted packet cannot be decrypted with the provided (or missing) pre-configured keys, instead of just logging a warning and keeping the raw data `Buffer` in the packet.
+- Set `ZBTK_PARSE_FAIL_DECRYPT` to raise an error in case an encrypted packet cannot be decrypted with the configured keys, instead of just logging a warning and keeping the raw data `Buffer` in the packet.
 - Set `ZBTK_PARSE_SKIP_FCS_CHECK` to skip the FCS / CRC validation for IEEE 802.15.4 Low-Rate Wireless PAN (WPAN) packets. This is required, as in some cases adapters will validate the FCS themselves and replace it with other information, such as TI CC24xx-format metadata, RSSI / LQI information. In such cases `ZBTK_PARSE_SKIP_FCS_CHECK` should be set and checking the FCS can be safely skipped.
 - Set `ZBTK_PARSE_KEEP_TEMP` to keep temporary / temporal values used for parsing the packet. This is helpful when debugging the packet parsing. Temporary fields are prefixed with a `$` dollar sign and are removed by default before the packet is returned from parsing.
+
+### <a id='zbtk-serialize'></a>[`serialize.js`](serialize.js) Packet Binary Serializer
+
+Use this tool to build packet bytes from structured data. It accepts the same layer names as `parse`. For example, use `zbee_zcl` for an application command, `wpan` for a radio frame or `zep` for a complete capture record.
+
+#### API Usage
+
+`serialize(packet, type = 'wpan', options = {})` returns a Node.js `Buffer`. Both the default and named `serialize` exports accept a newly constructed packet, a parsed packet with edits, or the result of `parseZep` with its raw WPAN payload. Use `Buffer` or `Uint8Array` for byte fields in JavaScript.
+
+<!--- examples/serialize.js --->
+```js
+import assert from 'node:assert/strict';
+import { parse } from 'zbtk/parse';
+import { serialize } from 'zbtk/serialize';
+
+// Temperature Measurement cluster, Report Attributes, MeasuredValue (0.01 °C).
+const wire = Buffer.from('182a0a0000293408', 'hex');
+const report = parse(wire, 'zbee_zcl');
+assert.equal(report.attrs[0].value, 2100);
+assert.deepEqual(serialize(report, 'zbee_zcl'), wire);
+
+report.attrs[0].value = 2150;
+assert.equal(serialize(report, 'zbee_zcl').toString('hex'), '182a0a0000296608');
+
+// Build a Read Attributes request for MeasuredValue.
+const request = {
+  fcf: Buffer.from([0x00]),
+  fc: { ddr: false, dir: 0, ms: false, type: 0 },
+  cmd: { tsn: 43, id: Buffer.from([0x00]) },
+  attrs: [{ id: Buffer.from([0x00, 0x00]) }]
+};
+assert.equal(serialize(request, 'zbee_zcl').toString('hex'), '002b000000');
+```
+
+When constructing a packet, supply the fields selected by its frame type. For example, the raw frame control field (`fcf`) and the decoded flags (`fc`) must agree. Omit the ZEP `length` to derive it, or supply the exact length of the WPAN frame. The serializer computes the FCS for decoded standalone WPAN and CRC-mode ZEP frames. It preserves the supplied two capture bytes in ZEP LQI mode or when `ZBTK_PARSE_SKIP_FCS_CHECK` is set.
+
+For byte-exact reconstruction, keep any `payload_tail`, reserved fields and other wire values returned by the parser. An attribute with malformed UTF-8, for instance, may carry its original `attribute_bytes`. Editing its decoded `value` makes the serializer encode the new value. An older parsed object can be serialized when it contains all the required fields. When it lacks a field such as `discovery_complete`, supply the wire value or parse the original packet again. Unsupported packet types, conflicting frame-control values and inconsistent lengths raise errors.
+
+For standalone layers, supply any context normally provided by the enclosing packet in the `options` object.
+
+- `cluster` is the two APS cluster bytes in wire order for a standalone ZDP packet.
+- `frameType` is the numeric NWK or APS frame type and `aadPrefix` contains the enclosing header bytes through the start of the security header (exclusive). Both are needed for a standalone decoded security section.
+
+#### Encrypted packets
+
+An opaque security payload carries encrypted `data` and its four-byte `sec.mic`. These can be serialized together without a key when the authenticated header and ciphertext are unchanged. For a decoded payload, the serializer encrypts the reconstructed bytes and computes a new MIC over the authenticated fields. On an unchanged frame it can identify a configured key by matching the existing MIC. For edited secured frames, provide the 16-byte key as `options.networkKey` or `options.apsKey` for the corresponding layer. For a new secured message, the caller must allocate a fresh frame counter for that sender and key.
+
+For example, the following NWK frame comes from the crypto example above. With its sample network key configured via `ZBTK_CRYPTO_PKS` in both processes, the pipeline decodes and re-encrypts the payload. With no keys configured, it preserves the ciphertext and MIC.
+
+```sh
+frame=48220000777f1e2028148a07000db123feffa7db28004235bf415d82f5f46c205476a2e6e3d23bfa1d37730e
+zbtk parse -t zbee_nwk "$frame" | zbtk serialize -t zbee_nwk
+```
+
+#### CLI Usage
+
+Pass one packet JSON object as an argument or on standard input. The output is lowercase hexadecimal followed by a newline. Use the same `--type` for both commands when piping a capture through the tools.
+
+```sh
+zbtk serialize -t zbee_zcl '{"fcf":{"$hex":"00"},"fc":{"ddr":false,"dir":0,"ms":false,"type":0},"cmd":{"tsn":43,"id":{"$hex":"00"}},"attrs":[{"id":{"$hex":"0000"}}]}'
+# 002b000000
+
+zbtk parse -t zbee_zcl 182a0a0000293408 | zbtk serialize -t zbee_zcl
+# 182a0a0000293408
+```
+
+Packet JSON represents bytes as `{"$hex":"01ff"}` and BigInts as decimal strings such as `{"$bigint":"9007199254740993"}`. The `$number` tag preserves `"-0"`, `"NaN"`, `"Infinity"` and `"-Infinity"`. In JavaScript, use `jsonStringify(packet)` to write this representation and `jsonParse(text)` to read it. Both functions are exported from `zbtk/utils`. For standalone layers or explicit key selection, `--options-file` reads the same options as the JavaScript API from a JSON file. For example, a file containing `{"cluster":{"$hex":"0500"}}` selects the Active Endpoints Request cluster for `-t zbee_zdp`.
+
+```bash
+zbtk serialize [data]
+
+Packet Binary Serializer
+
+Positionals:
+  data  Packet JSON to serialize                                                            [string]
+
+Options:
+      --version       Show version number                                                  [boolean]
+  -t, --type          Type of packet to serialize
+           [string] [choices: "zbee_zdp", "zbee_zcl", "zbee_aps_cmd", "zbee_aps_secure", "zbee_aps",
+  "zbee_nwk_cmd", "zbee_cmd", "zbee_nwk_secure", "zbee_nwk", "zbee_beacon", "wpan", "zep"] [default:
+                                                                                             "wpan"]
+      --options-file  Read serialization options from a packet JSON file                    [string]
+      --help          Show help                                                            [boolean]
+
+Examples:
+  zbtk parse --type zep < packet.hex | zbtk           Round trip a ZEP packet as hexadecimal bytes
+  serialize --type zep
+```
 
 ### <a id='zbtk-type'></a>[`type.js`](type.js) Packet and Data Types
 

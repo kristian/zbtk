@@ -1,7 +1,7 @@
 import test from 'ava';
 
 import parse from 'zbtk/parse';
-import { serialize } from '../codec.js';
+import serialize from 'zbtk/serialize';
 
 test('Decode the little-endian node descriptor and its two-byte server mask', t => {
   const bytes = Buffer.from('000002800000000120003412babd803412523412c12f785600', 'hex');
