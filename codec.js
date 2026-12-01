@@ -598,8 +598,10 @@ parsers.zbee_zcl = new Parser()
       0x00: zclAttrsParser, // Read Attributes
       0x01: zclAttrsParser, // Read Attributes Response
       0x02: zclAttrsParser, // Write Attributes
+      0x03: zclAttrsParser, // Write Attributes Undivided
       0x04: new Parser() // Write Attributes Response
         .buffer('status', { length: 1 }),
+      0x05: zclAttrsParser, // Write Attributes No Response
       0x06: new Parser() // Configure Reporting
         .buffer('attrs', {
           readUntil: 'eof',

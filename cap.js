@@ -423,7 +423,7 @@ export async function process(input = stdin, options) {
     if (packetType === 'ZCL_CMD_READ_ATTR_RSP' || packetType === 'ZCL_CMD_REPORT_ATTR') {
       addr = zbee_nwk.src;
       eui = zbee_nwk.fc.ext_src ? zbee_nwk.src64 : (zbee_nwk.fc.end_device_initiator ? zbee_nwk.sec.src64 : addressTable[id(addr)]);
-    } else if (packetType === 'ZCL_CMD_WRITE_ATTR') {
+    } else if (packetType === 'ZCL_CMD_WRITE_ATTR' || packetType === 'ZCL_CMD_WRITE_ATTR_UNDIVIDED' || packetType === 'ZCL_CMD_WRITE_ATTR_NO_RSP') {
       addr = zbee_nwk.dst;
       eui = zbee_nwk.fc.ext_dst ? zbee_nwk.dst64 : addressTable[id(addr)];
       write = true;
