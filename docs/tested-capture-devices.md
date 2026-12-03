@@ -167,3 +167,21 @@ Sniffing is as easy as connecting to the dongle via TCP. `ember-sniff` also outp
 ```bash
 ember-sniff -p tcp://192.168.1.152:6638 -c 19 | zbtk cap
 ```
+
+## Home Assistant Connect ZBT-1 (SkyConnect)
+
+![Home Assistant Connect ZBT-1](ha_connect_zbt1.png)
+
+| **Status** | ✅ Tested & Working |
+| --- | --- |
+| Operating Systems Tested | Linux |
+| Manufacturer | Nabu Casa |
+| Homepage | https://www.home-assistant.io/connectzbt1/ |
+| Price | ~30€ (no longer in production) |
+| Pros / Cons | Pros: Inexpensive, small USB stick with a Silicon Labs EFR32MG21, works with the same `ember-sniff` set-up as other EmberZNet adapters. Cons: USB only, so it has to be plugged into the capture host, requires the Zigbee (EmberZNet) firmware |
+
+The Home Assistant Connect ZBT-1, previously sold as Home Assistant SkyConnect, is an EmberZNet adapter like the [SMLIGHT SLZB-06M](#smlight-slzb-06m-ethernet-dongle). Make sure it runs the Zigbee firmware, not the Thread or multiprotocol firmware. A serial port can only be opened by one program at a time, so stop any Zigbee integration (ZHA, Zigbee2MQTT) that uses the stick before sniffing. Then use [`ember-sniff`](https://github.com/kristian/ember-sniff) on its serial port. It outputs raw WPAN packets, so no additional unwrapping of packets is required:
+
+```bash
+ember-sniff -p /dev/ttyUSB0 -c 19 | zbtk cap
+```
