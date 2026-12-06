@@ -185,3 +185,21 @@ The Home Assistant Connect ZBT-1, previously sold as Home Assistant SkyConnect, 
 ```bash
 ember-sniff -p /dev/ttyUSB0 -c 19 | zbtk cap
 ```
+
+## SONOFF Dongle Plus MG24
+
+![SONOFF Dongle Plus MG24](sonoff_dongle_plus_mg24.png)
+
+| **Status** | ✅ Tested & Working |
+| --- | --- |
+| Operating Systems Tested | Linux |
+| Manufacturer | SONOFF (ITEAD) |
+| Homepage | https://sonoff.tech/en-eu/products/sonoff-zigbee-thread-usb-dongle-dongle-plus-mg24 |
+| Price | ~30€ |
+| Pros / Cons | Pros: Inexpensive USB stick with a Silicon Labs EFR32MG24, ships with the Zigbee (EmberZNet) firmware and works with the same `ember-sniff` set-up as other EmberZNet adapters. Cons: USB only, so it has to be plugged into the capture host |
+
+The SONOFF Dongle Plus MG24 (model Dongle-PMG24) is an EmberZNet adapter like the [SMLIGHT SLZB-06M](#smlight-slzb-06m-ethernet-dongle). If you flashed it with the Thread or multiprotocol firmware, flash the Zigbee (EmberZNet NCP) firmware back, for example with the SONOFF Dongle Flasher. A serial port can only be opened by one program at a time, so stop any Zigbee integration (ZHA, Zigbee2MQTT) that uses the stick before sniffing. Then use [`ember-sniff`](https://github.com/kristian/ember-sniff) on its serial port. It outputs raw WPAN packets, so no additional unwrapping of packets is required:
+
+```bash
+ember-sniff -p /dev/ttyUSB0 -c 19 | zbtk cap
+```
