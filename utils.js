@@ -41,13 +41,19 @@ const hexPrefix = getEnvVar('ZBTK_UTILS_HEX_PREFIX', '0x') || '';
  * Convert the given hex string to a Buffer.
  *
  * @param {(string|Buffer)} data hex string to convert
+ * @param {string} [prefix='0x'] the prefix to remove from the hex string
  * @param {boolean} [reverse] whether to reverse the endianess, e.g. when using the value in a ZigBee packet
  * @returns {Buffer} the data as a Buffer
  */
-export function fromHex(data, reverse) {
+export function fromHex(data, prefix = hexPrefix, reverse) {
+  if (typeof prefix === 'boolean') {
+    reverse = prefix;
+    prefix = hexPrefix;
+  }
+
   if (typeof data === 'string') {
-    if (hexPrefix && data.startsWith(hexPrefix)) {
-      data = data.slice(hexPrefix.length);
+    if (prefix && data.startsWith(prefix)) {
+      data = data.slice(prefix.length);
     }
 
     data = Buffer.from(data.replaceAll(/[^0-9A-F]/gi, ''), 'hex');
@@ -77,6 +83,19 @@ export function toHex(data, prefix = hexPrefix, pad = 0, reverse) {
   }
 
   return `${prefix}${(reverse ? reverseEndian(data) : data).toString('hex').padStart(pad, '0').toUpperCase()}`;
+}
+
+/**
+ * Compare two values given as hex strings or Buffers, or a mix of both, e.g.
+ * '0xF62C', '0xf62c' and Buffer.from('f62c', 'hex') are all equal.
+ *
+ * @param {(string|Buffer)} dataA the first value, a hex string as accepted by fromHex or a Buffer
+ * @param {(string|Buffer)} dataB the second value, a hex string as accepted by fromHex or a Buffer
+ * @param {string} [prefix='0x'] the prefix to remove from hex strings
+ * @returns {number} 0 if both are equal, otherwise -1 or 1, as Buffer.compare
+ */
+export function compareHex(dataA, dataB, prefix = hexPrefix) {
+  return Buffer.compare(fromHex(dataA, prefix), fromHex(dataB, prefix));
 }
 
 /**
