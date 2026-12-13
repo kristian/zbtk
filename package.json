@@ -1,6 +1,6 @@
 {
   "name": "zbtk",
-  "version": "3.2.1",
+  "version": "3.2.2",
   "description": "ZigBee Toolkit for Node.js with packet capture, parsing and serialization",
   "keywords": [
     "zigbee",

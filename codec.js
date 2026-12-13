@@ -655,8 +655,17 @@ parsers.zbee_aps_cmd = new Parser()
         .buffer('key', { length: 16 })
         .uint8('seqno')
         .buffer('dst', { length: 8 })
+        .buffer('src', { length: 8 }),
+      0x0f: new Parser() // Verify Key
+        .buffer('key_type', { length: 1 })
         .buffer('src', { length: 8 })
-    }
+        .buffer('key_hash', { length: 16 }),
+      0x10: new Parser() // Confirm Key
+        .buffer('status', { length: 1 })
+        .buffer('key_type', { length: 1 })
+        .buffer('dst', { length: 8 })
+    },
+    defaultChoice: new Parser() // other commands keep their payload in payload_tail
   });
 
 // ZigBee Secure / Encrypted Application Support Layer Frame
@@ -701,7 +710,7 @@ parsers.zbee_aps = new Parser()
     formatter: formatters.hoist,
     encoder: value => value,
     choices: {
-      0x1: new Parser(), // Cmd / TODO
+      0x1: new Parser().nest('cmd', { type: 'zbee_aps_cmd' }), // Cmd, without APS security (e.g. Verify Key)
       0xF: new Parser().nest('$hoist', {
         encoder() { return this; },
         type: 'zbee_aps_secure'

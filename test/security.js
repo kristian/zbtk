@@ -48,3 +48,25 @@ test.serial('Verify nested secured layers and explicitly retained failed decrypt
     env.ZBTK_PARSE_FAIL_DECRYPT = previous;
   }
 });
+
+test('Parse and serialize APS commands without APS security, e.g. Verify Key', t => {
+  const data = Buffer.from(fs.readFileSync('test/parse/zep/zcl_cmd_read_attr.hex', 'utf8'), 'hex');
+  const packet = parse(data, 'zep');
+  const networkKey = pks.find(key => serialize(packet, 'zep', { networkKey: key }).equals(data));
+  const cmd = { id: Buffer.from([0x0f]), key_type: Buffer.from([0x04]), src: Buffer.alloc(8, 0x11), key_hash: Buffer.alloc(16, 0x22) };
+  packet.wpan.zbee_nwk.zbee_aps = {
+    fcf: Buffer.from([0x41]), fc: { ext_header: false, ack_req: true, security: false, delivery: 0, ack_format: false, type: 1 }, counter: 7, cmd
+  };
+  delete packet.length;
+  packet.wpan.zbee_nwk.sec.counter++;
+  const decoded = parse(serialize(packet, 'zep', { networkKey }), 'zep');
+  t.deepEqual(decoded.wpan.zbee_nwk.zbee_aps.cmd, cmd);
+
+  // a command without a decoder keeps its payload
+  const other = { id: Buffer.from([0x08]) };
+  packet.wpan.zbee_nwk.zbee_aps.cmd = other;
+  packet.wpan.zbee_nwk.payload_tail = Buffer.from([0x04]);
+  const kept = parse(serialize(packet, 'zep', { networkKey }), 'zep').wpan.zbee_nwk;
+  t.deepEqual(kept.zbee_aps.cmd, other);
+  t.deepEqual(kept.payload_tail, Buffer.from([0x04]));
+});
