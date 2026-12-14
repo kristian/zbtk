@@ -144,19 +144,19 @@ The stick outputs unwrapped WPAN packages, so no additional unwrapping of the fr
 sudo whsniff -c 19 | zbtk cap
 ```
 
-## SMLIGHT SLZB-06M Ethernet Dongle
+## SMLIGHT SLZB-06M / SLZB-06MU Ethernet Dongle
 
-![SMLIGHT SLZB-06M](smlight_slzb06m.png)
+![SMLIGHT SLZB-06M](smlight_slzb06m.png) ![SMLIGHT SLZB-06MU](smlight_slzb06mu.png)
 
 | **Status** | ✅ Tested & Working |
 | --- | --- |
 | Operating Systems Tested | Linux (Debian) |
 | Manufacturer | SMLIGHT |
-| Homepage | https://smlight.tech/product/slzb-06m |
-| Price | ~38,50€ |
-| Pros / Cons | Pros: *No* additional set-up required! Works out of the box via Ethernet / PoE or serial. Strong hardware / large throughput. Cons: More expensive than other options |
+| Homepage | https://smlight.tech/product/slzb-06m, https://smlight.tech/products/slzb-06mu |
+| Price | ~38,50€ (SLZB-06M) |
+| Pros / Cons | Pros: *No* additional set-up required! Works out of the box via Ethernet / PoE or serial. Strong hardware / large throughput. The SLZB-06MU has the same Silicon Labs EFR32MG21 radio with a faster ESP32-S3. Cons: More expensive than other options |
 
-The SMLIGHT SLZB-06M is a true out of the box solution! We would recommend signing in to the web interface once to (OTA) update the firmware and radio firmware. ZigBee Toolkit should work with any EmberZNet and HUSBZB-1 adapters. [ZigBee2MQTT recommends](https://www.zigbee2mqtt.io/advanced/zigbee/04_sniff_zigbee_traffic.html#with-emberznet-and-husbzb-1-adapters) to use [`ember-zli` to sniff](https://github.com/Nerivec/ember-zli/wiki/Sniff), however Ember ZLI is not natively able to generate a (P)CAP stream to standard output (stdout), thus we recommend to use [`ember-sniff`](https://github.com/kristian/ember-sniff) as an alternative, providing a CLI similar to `whsniff` for CC2531 dongles:
+The SMLIGHT SLZB-06M and SLZB-06MU are a true out of the box solution! We would recommend signing in to the web interface once to (OTA) update the firmware and radio firmware, and to make sure the radio runs the Zigbee firmware, not the Thread firmware. ZigBee Toolkit should work with any EmberZNet and HUSBZB-1 adapters. [ZigBee2MQTT recommends](https://www.zigbee2mqtt.io/advanced/zigbee/04_sniff_zigbee_traffic.html#with-emberznet-and-husbzb-1-adapters) to use [`ember-zli` to sniff](https://github.com/Nerivec/ember-zli/wiki/Sniff), however Ember ZLI is not natively able to generate a (P)CAP stream to standard output (stdout), thus we recommend to use [`ember-sniff`](https://github.com/kristian/ember-sniff) as an alternative, providing a CLI similar to `whsniff` for CC2531 dongles:
 
 ```batch
 npm install -g ember-sniff
@@ -180,7 +180,7 @@ ember-sniff -p tcp://192.168.1.152:6638 -c 19 | zbtk cap
 | Price | ~30€ (no longer in production) |
 | Pros / Cons | Pros: Inexpensive, small USB stick with a Silicon Labs EFR32MG21, works with the same `ember-sniff` set-up as other EmberZNet adapters. Cons: USB only, so it has to be plugged into the capture host, requires the Zigbee (EmberZNet) firmware |
 
-The Home Assistant Connect ZBT-1, previously sold as Home Assistant SkyConnect, is an EmberZNet adapter like the [SMLIGHT SLZB-06M](#smlight-slzb-06m-ethernet-dongle). Make sure it runs the Zigbee firmware, not the Thread or multiprotocol firmware. A serial port can only be opened by one program at a time, so stop any Zigbee integration (ZHA, Zigbee2MQTT) that uses the stick before sniffing. Then use [`ember-sniff`](https://github.com/kristian/ember-sniff) on its serial port. It outputs raw WPAN packets, so no additional unwrapping of packets is required:
+The Home Assistant Connect ZBT-1, previously sold as Home Assistant SkyConnect, is an EmberZNet adapter like the [SMLIGHT SLZB-06M](#smlight-slzb-06m--slzb-06mu-ethernet-dongle). Make sure it runs the Zigbee firmware, not the Thread or multiprotocol firmware. A serial port can only be opened by one program at a time, so stop any Zigbee integration (ZHA, Zigbee2MQTT) that uses the stick before sniffing. Then use [`ember-sniff`](https://github.com/kristian/ember-sniff) on its serial port. It outputs raw WPAN packets, so no additional unwrapping of packets is required:
 
 ```bash
 ember-sniff -p /dev/ttyUSB0 -c 19 | zbtk cap
@@ -198,7 +198,7 @@ ember-sniff -p /dev/ttyUSB0 -c 19 | zbtk cap
 | Price | ~30€ |
 | Pros / Cons | Pros: Inexpensive USB stick with a Silicon Labs EFR32MG24, ships with the Zigbee (EmberZNet) firmware and works with the same `ember-sniff` set-up as other EmberZNet adapters. Cons: USB only, so it has to be plugged into the capture host |
 
-The SONOFF Dongle Plus MG24 (model Dongle-PMG24) is an EmberZNet adapter like the [SMLIGHT SLZB-06M](#smlight-slzb-06m-ethernet-dongle). If you flashed it with the Thread or multiprotocol firmware, flash the Zigbee (EmberZNet NCP) firmware back, for example with the SONOFF Dongle Flasher. A serial port can only be opened by one program at a time, so stop any Zigbee integration (ZHA, Zigbee2MQTT) that uses the stick before sniffing. Then use [`ember-sniff`](https://github.com/kristian/ember-sniff) on its serial port. It outputs raw WPAN packets, so no additional unwrapping of packets is required:
+The SONOFF Dongle Plus MG24 (model Dongle-PMG24) is an EmberZNet adapter like the [SMLIGHT SLZB-06M](#smlight-slzb-06m--slzb-06mu-ethernet-dongle). If you flashed it with the Thread or multiprotocol firmware, flash the Zigbee (EmberZNet NCP) firmware back, for example with the SONOFF Dongle Flasher. A serial port can only be opened by one program at a time, so stop any Zigbee integration (ZHA, Zigbee2MQTT) that uses the stick before sniffing. Then use [`ember-sniff`](https://github.com/kristian/ember-sniff) on its serial port. It outputs raw WPAN packets, so no additional unwrapping of packets is required:
 
 ```bash
 ember-sniff -p /dev/ttyUSB0 -c 19 | zbtk cap
